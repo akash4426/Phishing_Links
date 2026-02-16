@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "Phishing Detector AI",
+  "version": "1.0",
+  "description": "Uses Machine Learning to detect phishing websites.",
+  "permissions": [
+    "activeTab", 
+    "scripting"
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "phishing-detector@coke.local",
+      "strict_min_version": "109.0"
+    }
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icon.png",
+      "48": "icon.png",
+      "128": "icon.png"
+    }
+  },
+  "icons": {
+    "16": "icon.png",
+    "48": "icon.png",
+    "128": "icon.png"
+  }
+}
