@@ -194,7 +194,7 @@ Contributions are welcome! Here's how you can help:
 - [ ] Add more phishing detection features
 - [ ] Improve the ML model accuracy
 - [ ] Add URL history/logging functionality
-- [ ] Create a browser extension
+- [✅] Create a browser extension
 - [ ] Add batch URL checking
 - [ ] Implement API endpoint for programmatic access
 
