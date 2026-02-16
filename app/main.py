@@ -1,4 +1,5 @@
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware  # 1. Import this
 from pydantic import BaseModel
 import joblib
 import pandas as pd
@@ -7,17 +8,23 @@ from app.features import extract_model_features, extract_extra_features
 
 app = FastAPI()
 
-# Input format for the API
+# 2. Enable CORS so your extension can talk to this API
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"], 
+    allow_credentials=True,
+    allow_methods=["*"], 
+    allow_headers=["*"],
+)
+
 class URLRequest(BaseModel):
     url: str
 
-# Global dictionary to hold loaded models
 artifacts = {}
 
 @app.on_event("startup")
 def load_artifacts():
     try:
-        # Load models from the 'models' directory
         artifacts["model"] = joblib.load("models/phishing_model.pkl")
         artifacts["scaler"] = joblib.load("models/scaler.pkl")
         artifacts["features"] = joblib.load("models/features1.pkl")
@@ -35,32 +42,23 @@ def predict(request: URLRequest):
         raise HTTPException(status_code=500, detail="Models not loaded")
 
     try:
-        # 1. Extract Features
         model_features = extract_model_features(request.url)
         extra_features = extract_extra_features(request.url)
 
-        # 2. Prepare DataFrame
         input_df = pd.DataFrame([model_features])
-        # Ensure columns match training data
         input_df = input_df.reindex(columns=artifacts["features"], fill_value=0)
         
-        # 3. Scale Data
         input_scaled = artifacts["scaler"].transform(input_df)
         
-        # 4. Predict
         phishing_proba = artifacts["model"].predict_proba(input_scaled)[0][1]
 
-        # 5. Apply Logic
-        status = "Legitimate"
-        if phishing_proba > 0.7:
-            status = "Phishing"
+        # Logic for UI colors (Safe, Suspicious, Phishing)
+        status = "Safe" # Matching your UI request
+        if phishing_proba > 0.7 or extra_features['suspicious_tld'] == 1:
+            status = "Malicious"
+            phishing_proba = max(phishing_proba, 1.0)
         elif phishing_proba > 0.4:
             status = "Suspicious"
-            
-        # Specific Rules override
-        if extra_features['suspicious_tld'] == 1:
-            status = "Phishing"
-            phishing_proba = 1.0
 
         return {
             "url": request.url,

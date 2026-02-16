@@ -1,58 +1,68 @@
-document.addEventListener('DOMContentLoaded', function() {
-  const checkButton = document.getElementById('scanBtn');
-  const statusDiv = document.getElementById('status');
-  const loadingDiv = document.getElementById('loading');
-  const urlDisplay = document.getElementById('url');
+document.addEventListener('DOMContentLoaded', async () => {
+    const scanBtn = document.getElementById('scanBtn');
+    const urlDisplay = document.getElementById('urlDisplay');
+    const actionArea = document.getElementById('actionArea');
+    const progressArea = document.getElementById('progressArea');
+    const progressBar = document.getElementById('progressBar');
+    const resultArea = document.getElementById('resultArea');
+    const resultBadge = document.getElementById('resultBadge');
 
-  checkButton.addEventListener('click', function() {
-    
-    // 1. Get the current active tab URL
-    chrome.tabs.query({active: true, currentWindow: true}, function(tabs) {
-      const activeTab = tabs[0];
-      const urlToCheck = activeTab.url;
-      
-      // Display the URL being scanned
-      urlDisplay.textContent = urlToCheck;
-      loadingDiv.style.display = 'block';
-      statusDiv.textContent = '';
-      
-      // ----------------------------------------------------------
-      // ⚠️ IMPORTANT: REPLACE THE URL BELOW WITH YOUR HUGGING FACE URL
-      // It should look like: https://yourname-phishing-detector.hf.space/predict
-      // ----------------------------------------------------------
-      const apiUrl = "https://cokenotfound-phishing-detector.hf.space/predict"; 
+    // Display current tab URL
+    let [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    urlDisplay.textContent = tab.url;
 
-      // 2. Send the URL to your API
-      fetch(apiUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({url: urlToCheck})
-      })
-      .then(response => response.json())
-      .then(data => {
-        loadingDiv.style.display = 'none';
-        
-        // 3. Display the Result
-        if (data.status === "Phishing") {
-          statusDiv.textContent = "PHISHING DETECTED!";
-          statusDiv.style.color = "red";
-          statusDiv.style.fontWeight = "bold";
-        } else if (data.status === "Suspicious") {
-           statusDiv.textContent = "Caution: Suspicious";
-           statusDiv.style.color = "orange";
-        } else {
-          statusDiv.textContent = "Safe Website";
-          statusDiv.style.color = "green";
+    scanBtn.addEventListener('click', async () => {
+        // 1. UI Transition: Hide button, show blue progress bar
+        actionArea.classList.add('hidden');
+        progressArea.classList.remove('hidden');
+        progressBar.style.width = '0%';
+        progressBar.className = 'progress-fill'; // Ensure it's blue initially
+
+        // Fake progress animation
+        let width = 0;
+        let interval = setInterval(() => {
+            if (width < 90) {
+                width += 5;
+                progressBar.style.width = width + '%';
+            }
+        }, 100);
+
+        try {
+            // 2. Call your API (Change the URL to your Hugging Face URL)
+            const response = await fetch("https://cokenotfound-phishing-detector.hf.space/predict", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ url: tab.url })
+            });
+            const data = await response.json();
+
+            // 3. Complete progress and switch to Result
+            clearInterval(interval);
+            progressBar.style.width = '100%';
+
+            setTimeout(() => {
+                progressArea.classList.add('hidden');
+                resultArea.classList.remove('hidden');
+
+                // 4. Apply colors based on status
+                if (data.status === "Malicious") {
+                    resultBadge.textContent = "⚠️ MALICIOUS";
+                    resultBadge.className = "bg-malicious";
+                } else if (data.status === "Suspicious") {
+                    resultBadge.textContent = "🟡 SUSPICIOUS";
+                    resultBadge.className = "bg-sus";
+                } else {
+                    resultBadge.textContent = "✅ SAFE";
+                    resultBadge.className = "bg-safe";
+                }
+            }, 600);
+
+        } catch (error) {
+            clearInterval(interval);
+            alert("Connection Error. Is your Hugging Face Space running?");
+            location.reload();
         }
-      })
-      .catch(error => {
-        loadingDiv.style.display = 'none';
-        statusDiv.textContent = "Error: API not reachable.";
-        statusDiv.style.color = "red";
-        console.error('Error:', error);
-      });
     });
-  });
+
+    document.getElementById('resetBtn').addEventListener('click', () => location.reload());
 });
